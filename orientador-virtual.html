@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orientador Virtual — Prototipo independiente (no oficial)</title>
+<style>
+  :root{
+    /* Paleta real de identidad "Vivamos Vicente López" (solo tonos, sin logo/escudo). */
+    --violeta-oscuro: #4F2F7D;
+    --violeta: #773D8D;
+    --celeste: #5596BB;
+    --verde: #4F8949;
+    --verde-lima: #8CB24D;
+
+    --azul-vl: var(--violeta-oscuro);
+    --azul-vl-claro: var(--violeta);
+    --acento: var(--verde-lima);
+    --fondo: #FFFFFF;
+    --panel: #FFFFFF;
+    --texto: #1B2733;
+    --texto-suave: #5B6B7A;
+    --burbuja-user: #F2ECF7;
+    --burbuja-bot: #FFFFFF;
+    --borde: #E4DCEC;
+    --ok: var(--verde);
+    --radio: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+  }
+
+  /* ---------- Header ---------- */
+  header.top{
+    background: linear-gradient(135deg, var(--azul-vl) 0%, var(--azul-vl-claro) 100%);
+    color:#fff;
+    padding: 18px 20px 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .top-inner{
+    max-width: 760px;
+    margin: 0 auto;
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .icono-generico{
+    width:44px;height:44px;border-radius:50%;
+    background: var(--acento);
+    border: 2px solid rgba(255,255,255,0.65);
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .icono-generico svg{
+    width:24px;height:24px;
+    stroke: var(--azul-vl);
+    fill:none;
+    stroke-width:2;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+  .top-textos h1{
+    margin:0; font-size:17px; font-weight:700; letter-spacing:.2px;
+  }
+  .top-textos p{
+    margin:2px 0 0; font-size:12.5px; color:#DCE9F5; font-weight:400;
+  }
+  .top-textos .muni{
+    font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#D8C9E3; margin-bottom:2px;
+  }
+  .settings-btn{
+    margin-left:auto;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    color:#fff;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .settings-btn:hover{ background: rgba(255,255,255,0.22); }
+
+  /* ---------- Disclaimer ---------- */
+  .disclaimer{
+    max-width:760px; margin: 12px auto 0; padding: 10px 14px;
+    background:#EAF3F8; border:1px solid #BBDCEA; color:#2B5A70;
+    border-radius: 10px; font-size:12.5px; line-height:1.45;
+  }
+  .disclaimer b{ color:#1D4356; }
+
+  /* ---------- Chat ---------- */
+  main{
+    flex:1;
+    max-width:760px; width:100%; margin:0 auto;
+    padding: 16px 14px 8px;
+    display:flex; flex-direction:column;
+    min-height:0;
+  }
+  #chat{
+    flex:1;
+    overflow-y:auto;
+    padding: 6px 2px 10px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .msg{
+    max-width: 82%;
+    padding: 11px 14px;
+    border-radius: var(--radio);
+    font-size: 14.5px;
+    line-height:1.5;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+  .msg.bot{
+    align-self:flex-start;
+    background: var(--burbuja-bot);
+    border: 1px solid var(--borde);
+    border-top-left-radius: 4px;
+  }
+  .msg.user{
+    align-self:flex-end;
+    background: var(--burbuja-user);
+    border: 1px solid #CFE0EF;
+    border-top-right-radius: 4px;
+  }
+  .msg.system-note{
+    align-self:center;
+    background:transparent;
+    color: var(--texto-suave);
+    font-size:12px;
+    box-shadow:none;
+    padding: 2px 8px;
+  }
+  .card-sistema{
+    margin-top:8px;
+    background: #F8FBFC;
+    border: 1px solid #D3E6EE;
+    border-left: 4px solid var(--celeste);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .card-sistema .nombre{
+    font-weight:700; color:var(--azul-vl); font-size:14px; margin-bottom:2px;
+  }
+  .card-sistema .desc{
+    font-size:13px; color:var(--texto-suave); margin-bottom:8px;
+  }
+  .card-sistema a.boton{
+    display:inline-block;
+    background: var(--azul-vl);
+    color:#fff; text-decoration:none;
+    font-size:13px; font-weight:600;
+    padding: 7px 14px; border-radius: 8px;
+  }
+  .card-sistema a.boton:hover{ background: var(--azul-vl-claro); }
+
+  .lista-contacto{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; }
+  .lista-contacto li{ font-size:13px; color:var(--texto-suave); }
+  .lista-contacto a{ color:var(--azul-vl); font-weight:600; text-decoration:none; }
+  .lista-contacto a:hover{ text-decoration:underline; }
+
+  /* ---------- Repregunta (poda / extracción / corte de raíces) ---------- */
+  .repregunta{ margin-top:8px; }
+  .repregunta-texto{ font-weight:600; font-size:13.5px; margin-bottom:4px; }
+  .repregunta-explicacion{ font-size:12.5px; color: var(--texto-suave); margin-bottom:10px; line-height:1.4; }
+  .repregunta-botones{ display:flex; gap:8px; flex-wrap:wrap; }
+  .repregunta-btn{
+    background:#fff; border:1.5px solid var(--azul-vl-claro); color: var(--azul-vl);
+    font-size:13px; font-weight:600; padding:8px 14px; border-radius:9px; cursor:pointer;
+  }
+  .repregunta-btn:hover:not(:disabled){ background:#F2ECF7; }
+  .repregunta-btn:disabled{ opacity:.5; cursor:default; }
+  .repregunta-btn.elegido{ background: var(--azul-vl); color:#fff; border-color: var(--azul-vl); opacity:1; }
+
+  .typing{
+    align-self:flex-start;
+    display:flex; gap:4px; padding: 10px 14px;
+  }
+  .typing span{
+    width:6px;height:6px;border-radius:50%;background:#9BAEC0;
+    animation: bounce 1.2s infinite ease-in-out;
+  }
+  .typing span:nth-child(2){ animation-delay:.15s; }
+  .typing span:nth-child(3){ animation-delay:.3s; }
+  @keyframes bounce{ 0%,60%,100%{transform:translateY(0);} 30%{transform:translateY(-4px);} }
+
+  /* ---------- Chips sugeridos ---------- */
+  #chips{
+    display:flex; flex-wrap:wrap; gap:8px; padding: 4px 2px 12px;
+  }
+  .chip{
+    background:#fff; border:1px solid var(--borde); color: var(--azul-vl);
+    font-size:12.5px; padding:7px 12px; border-radius: 999px; cursor:pointer;
+  }
+  .chip:hover{ background:#EFF5FA; border-color:var(--azul-vl-claro); }
+
+  /* ---------- Input ---------- */
+  form#composer{
+    display:flex; gap:8px; padding: 10px 2px 4px;
+    border-top: 1px solid var(--borde);
+  }
+  #input{
+    flex:1;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--borde);
+    font-size:14.5px;
+    outline:none;
+    font-family: inherit;
+  }
+  #input:focus{ border-color: var(--azul-vl-claro); }
+  #send{
+    background: var(--azul-vl);
+    color:#fff; border:none; border-radius:12px;
+    padding: 0 18px; font-size:14px; font-weight:600; cursor:pointer;
+  }
+  #send:hover{ background: var(--azul-vl-claro); }
+  #send:disabled{ background:#9BAEC0; cursor:not-allowed; }
+
+  /* ---------- Modo indicador ---------- */
+  #modo-indicador{
+    text-align:center; font-size:11.5px; color: var(--texto-suave); padding: 4px 0 2px;
+  }
+  #modo-indicador .dot{
+    display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; position:relative; top:-1px;
+  }
+  #modo-indicador.ia .dot{ background: var(--ok); }
+  #modo-indicador.local .dot{ background: var(--violeta); }
+
+  /* ---------- Settings panel ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(15,25,35,0.45);
+    display:none; align-items:center; justify-content:center; z-index:50;
+    padding: 16px;
+  }
+  .overlay.open{ display:flex; }
+  .panel{
+    background:#fff; border-radius: 14px; max-width:420px; width:100%;
+    padding: 20px 22px 18px; box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+  }
+  .panel h2{ margin:0 0 6px; font-size:16px; color: var(--azul-vl); }
+  .panel p{ font-size:12.5px; color: var(--texto-suave); line-height:1.5; margin: 0 0 12px; }
+  .panel label{ font-size:12.5px; font-weight:600; display:block; margin-bottom:5px; }
+  .panel input[type="password"], .panel input[type="text"]{
+    width:100%; padding:10px 12px; border:1px solid var(--borde); border-radius:9px; font-size:13.5px; margin-bottom:12px;
+  }
+  .panel .check-row{ display:flex; align-items:center; gap:8px; font-size:12.5px; margin-bottom:14px; color:var(--texto-suave); }
+  .panel .botones{ display:flex; gap:8px; justify-content:flex-end; }
+  .panel button{ border-radius:9px; padding:9px 15px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid transparent; }
+  .panel .btn-guardar{ background:var(--azul-vl); color:#fff; }
+  .panel .btn-cerrar{ background:#fff; color:var(--texto-suave); border-color:var(--borde); }
+  .panel .btn-local{ background:#fff; color:var(--violeta); border-color:#D9C7E2; }
+
+  /* ---------- Footer ---------- */
+  footer{
+    text-align:center;
+    padding: 12px 12px 18px;
+  }
+  footer p{
+    margin: 3px 0;
+    font-size:11.5px;
+    color:#8B99A6;
+    line-height:1.5;
+  }
+  footer p.aviso-no-oficial{
+    font-size:11px;
+    color:#9AA6B1;
+  }
+
+  @media (max-width:480px){
+    .msg{ max-width:90%; }
+    .top-textos h1{ font-size:15.5px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="icono-generico" aria-hidden="true">
+      <!-- Ícono genérico de brújula — no representa ninguna marca institucional -->
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5"></circle>
+        <polygon points="15.5,8.5 13.4,13.4 8.5,15.5 10.6,10.6 15.5,8.5"></polygon>
+      </svg>
+    </div>
+    <div class="top-textos">
+      <div class="muni">Prototipo independiente · No oficial</div>
+      <h1>Orientador Virtual</h1>
+      <p>Contame qué necesitás hacer y te digo a qué sistema municipal ir</p>
+    </div>
+    <button class="settings-btn" id="btnSettings">⚙ Configurar IA</button>
+  </div>
+</header>
+
+<div class="disclaimer">
+  <b>Nota:</b> esto es un prototipo conceptual, no un canal oficial de la Municipalidad. Los trámites llevan al <b>Portal de Trámites oficial</b> (tramitesvl.vicentelopez.gov.ar, lanzado en mayo de 2026) y los reclamos al sistema municipal <b>CityMIS</b> (citymis.co/vicentelopez). No hay enlaces ilustrativos: todos los destinos son sitios reales.
+</div>
+
+<main>
+  <div id="chat"></div>
+
+  <div id="chips"></div>
+
+  <div id="modo-indicador" class="local"><span class="dot"></span><span id="modo-texto">Modo local (sin clave de API configurada)</span></div>
+
+  <form id="composer" autocomplete="off">
+    <input id="input" type="text" placeholder="Ej: se me está metiendo la raíz en la vereda…" maxlength="300" />
+    <button id="send" type="submit">Enviar</button>
+  </form>
+</main>
+
+<footer>
+  <p class="aviso-no-oficial">Proyecto personal. No representa al Municipio de Vicente López ni está afiliado a él. Los enlaces dirigen a sitios oficiales públicos.</p>
+  <p>Prototipo por Daniela Portela — 26 de julio de 2026</p>
+</footer>
+
+<!-- Panel de configuración -->
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2>Configurar clasificación por IA</h2>
+    <p>
+      Este demo usa la <b>API de Claude (Anthropic)</b> para interpretar el mensaje en lenguaje natural.
+      Tu clave se guarda solo en tu navegador (nunca se envía a ningún servidor propio) y se usa
+      exclusivamente para llamar directamente a la API de Anthropic. Si no cargás una clave,
+      el asistente sigue funcionando con un clasificador local simple.
+    </p>
+    <label for="apiKeyInput">Clave de API de Anthropic</label>
+    <input id="apiKeyInput" type="password" placeholder="sk-ant-..." />
+    <div class="check-row">
+      <input type="checkbox" id="persistKey" />
+      <label for="persistKey" style="margin:0;font-weight:400;">Recordar en este navegador (sessionStorage, se borra al cerrar la pestaña)</label>
+    </div>
+    <div class="botones">
+      <button class="btn-local" id="btnLocal" type="button">Usar solo modo local</button>
+      <button class="btn-cerrar" id="btnCerrar" type="button">Cancelar</button>
+      <button class="btn-guardar" id="btnGuardar" type="button">Guardar y activar IA</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  // ---------- Destinos fijos (el código decide el link, nunca el modelo) ----------
+  const PORTAL_TRAMITES = "https://tramitesvl.vicentelopez.gov.ar/";
+  const TRAMITES_BASE = "https://tramitesvl.vicentelopez.gov.ar/tramite/";
+  const RECLAMO_URL = "https://citymis.co/vicentelopez/public/";
+  const CONSULTA_URL = "https://www.vicentelopez.gov.ar";
+
+  function urlTramite(slug){ return TRAMITES_BASE + slug + "/"; }
+
+  // ---------- Mapa de trámites (nombre administrativo real + explicación simple) ----------
+  const TRAMITES = {
+    "poda-por-el-municipio": {
+      nombre: "Poda de árboles por el municipio",
+      desc: "Es el pedido para que el municipio pode las ramas de un árbol de la vía pública.",
+      url: urlTramite("poda-por-el-municipio")
+    },
+    "poda-por-cuenta-propia": {
+      nombre: "Poda de árboles por cuenta propia",
+      desc: "Es el permiso para podar vos mismo o contratar a un podador particular.",
+      url: urlTramite("poda-por-cuenta-propia")
+    },
+    "extraccion-de-arboles-por-el-municipio": {
+      nombre: "Extracción de árboles por el municipio",
+      desc: "Es el pedido para que el municipio extraiga un árbol (por ejemplo, si está seco o representa un riesgo).",
+      url: urlTramite("extraccion-de-arboles-por-el-municipio")
+    },
+    "extraccion-de-arboles-por-cuenta-propia": {
+      nombre: "Extracción de árboles por cuenta propia",
+      desc: "Es el permiso para extraer vos mismo o contratar a un tercero para sacar un árbol.",
+      url: urlTramite("extraccion-de-arboles-por-cuenta-propia")
+    },
+    "corte-de-raices-por-el-municipio": {
+      nombre: "Corte de raíces por el municipio",
+      desc: "Es el pedido para que el municipio corte las raíces que levantan la vereda.",
+      url: urlTramite("corte-de-raices-por-el-municipio")
+    },
+    "corte-de-raices-por-cuenta-propia": {
+      nombre: "Corte de raíces por cuenta propia",
+      desc: "Es el permiso para cortar vos mismo o contratar a un tercero para el corte de raíces.",
+      url: urlTramite("corte-de-raices-por-cuenta-propia")
+    },
+    "plantacion-de-arboles": {
+      nombre: "Plantación de árboles",
+      desc: "Es el pedido para que el municipio plante un árbol en el espacio público.",
+      url: urlTramite("plantacion-de-arboles"),
+      ack: "¡Buenísimo! Para eso hay un trámite específico."
+    },
+    "consultas-y-pagos-de-abl": {
+      nombre: "Consultas y pagos de ABL",
+      desc: "Para consultar tu situación y pagar la tasa de Alumbrado, Barrido y Limpieza.",
+      url: urlTramite("consultas-y-pagos-de-abl"),
+      ack: "Para eso podés consultar tu situación directamente."
+    },
+    "eximicion-del-abl": {
+      nombre: "Eximición del ABL",
+      desc: "Para solicitar la exención total o parcial del pago de la tasa ABL.",
+      url: urlTramite("eximicion-del-abl"),
+      ack: "Para eso existe un trámite de exención."
+    },
+    "plan-de-pago-en-cuotas": {
+      nombre: "Plan de pago en cuotas",
+      desc: "Para regularizar una deuda de tasas municipales en cuotas.",
+      url: urlTramite("plan-de-pago-en-cuotas"),
+      ack: "Tranquilo, eso se puede regularizar en cuotas."
+    },
+    "adhesion-debito-automatico-abl": {
+      nombre: "Adhesión a débito automático de ABL",
+      desc: "Para que el pago del ABL se debite automáticamente de tu cuenta o tarjeta.",
+      url: urlTramite("adhesion-debito-automatico-abl"),
+      ack: "Para eso podés sumarte al débito automático."
+    },
+    "habilitacion-comercial-e-industrial": {
+      nombre: "Habilitación comercial e industrial",
+      desc: "Para habilitar un comercio o industria nuevo.",
+      url: urlTramite("habilitacion-comercial-e-industrial"),
+      ack: "Para eso hay un circuito de habilitación."
+    },
+    "transferencia-de-habilitacion-comercial": {
+      nombre: "Transferencia de habilitación comercial",
+      desc: "Para pasar una habilitación comercial existente a tu nombre (por ejemplo, al comprar un negocio).",
+      url: urlTramite("transferencia-de-habilitacion-comercial"),
+      ack: "Para eso existe un trámite de transferencia."
+    },
+    "baja-total-de-la-habilitacion-comercial-industrial": {
+      nombre: "Baja total de la habilitación comercial/industrial",
+      desc: "Para dar de baja definitivamente la habilitación de un comercio o industria.",
+      url: urlTramite("baja-total-de-la-habilitacion-comercial-industrial"),
+      ack: "Para eso se tramita la baja de la habilitación."
+    },
+    "carnet-de-manipulacion-de-alimentos": {
+      nombre: "Carnet de manipulación de alimentos",
+      desc: "Para obtener el carnet obligatorio si trabajás con alimentos.",
+      url: urlTramite("carnet-de-manipulacion-de-alimentos"),
+      ack: "Para eso necesitás sacar el carnet correspondiente."
+    },
+    "certificado-de-uso-conforme-en-zona": {
+      nombre: "Certificado de uso conforme en zona",
+      desc: "Para certificar que una actividad está permitida según la zonificación del predio.",
+      url: urlTramite("certificado-de-uso-conforme-en-zona"),
+      ack: "Para eso existe un certificado específico."
+    },
+    "consulta-de-infracciones-de-transito": {
+      nombre: "Consulta de infracciones de tránsito",
+      desc: "Para consultar multas de tránsito a tu nombre o de tu vehículo.",
+      url: urlTramite("consulta-de-infracciones-de-transito"),
+      ack: "Para eso podés consultar tus infracciones."
+    },
+    "licencia-de-conducir-particular": {
+      nombre: "Licencia de conducir particular",
+      desc: "Para tramitar o renovar tu licencia de conducir particular.",
+      url: urlTramite("licencia-de-conducir-particular"),
+      ack: "Para eso hay un trámite de licencia de conducir."
+    },
+    "consultas-y-pagos-del-impuesto-automotor": {
+      nombre: "Consultas y pagos del impuesto automotor",
+      desc: "Para consultar y pagar la patente de tu vehículo.",
+      url: urlTramite("consultas-y-pagos-del-impuesto-automotor"),
+      ack: "Para eso podés consultar tu patente."
+    },
+    "libre-deuda-automotor-motovehiculo": {
+      nombre: "Libre deuda de automotor/motovehículo",
+      desc: "Para obtener el certificado de libre deuda de patentes de tu vehículo.",
+      url: urlTramite("libre-deuda-automotor-motovehiculo"),
+      ack: "Para eso podés pedir el certificado de libre deuda."
+    },
+    "regularizacion-de-planos": {
+      nombre: "Regularización de planos",
+      desc: "Para blanquear ante el municipio una obra construida sin planos aprobados.",
+      url: urlTramite("regularizacion-de-planos"),
+      ack: "Para eso existe un trámite de regularización."
+    },
+    "copia-de-plano-certificada": {
+      nombre: "Copia de plano certificada",
+      desc: "Para obtener una copia certificada del plano de tu propiedad.",
+      url: urlTramite("copia-de-plano-certificada"),
+      ack: "Para eso podés pedir una copia certificada."
+    },
+    "permiso-de-obra": {
+      nombre: "Permiso de obra",
+      desc: "Para solicitar autorización antes de iniciar una obra o ampliación.",
+      url: urlTramite("permiso-de-obra"),
+      ack: "Para eso necesitás un permiso de obra."
+    },
+    "aviso-de-obra": {
+      nombre: "Aviso de obra",
+      desc: "Para notificar al municipio el inicio de trabajos menores que no requieren permiso de obra completo.",
+      url: urlTramite("aviso-de-obra"),
+      ack: "Para eso alcanza con un aviso de obra."
+    },
+    "cambio-de-titularidad-de-un-inmueble": {
+      nombre: "Cambio de titularidad de un inmueble",
+      desc: "Para actualizar a tu nombre los registros municipales de una propiedad.",
+      url: urlTramite("cambio-de-titularidad-de-un-inmueble"),
+      ack: "Para eso existe un trámite de cambio de titularidad."
+    },
+    "inscripcion-de-la-vivienda-como-bien-de-familia": {
+      nombre: "Inscripción de la vivienda como bien de familia",
+      desc: "Para proteger tu vivienda inscribiéndola como bien de familia.",
+      url: urlTramite("inscripcion-de-la-vivienda-como-bien-de-familia"),
+      ack: "Para eso podés inscribir tu vivienda como bien de familia."
+    },
+    "permiso-de-uso-de-espacio-publico-para-filmaciones-producciones-audiovisuales-y-tomas-fotograficas": {
+      nombre: "Permiso de uso de espacio público para filmaciones y tomas fotográficas",
+      desc: "Para solicitar autorización de filmar, producir contenido audiovisual o sacar fotos profesionales en la vía pública.",
+      url: urlTramite("permiso-de-uso-de-espacio-publico-para-filmaciones-producciones-audiovisuales-y-tomas-fotograficas"),
+      ack: "Para eso necesitás un permiso de uso del espacio público."
+    },
+    "defensa-del-consumidor": {
+      nombre: "Defensa del consumidor",
+      desc: "Para hacer un reclamo formal contra un comercio por una compra o servicio.",
+      url: urlTramite("defensa-del-consumidor"),
+      ack: "Para eso podés hacer tu reclamo como consumidor."
+    },
+    "pase-de-transporte-para-personas-con-discapacidad": {
+      nombre: "Pase de transporte para personas con discapacidad",
+      desc: "Para tramitar el pase de transporte público gratuito o con descuento por discapacidad.",
+      url: urlTramite("pase-de-transporte-para-personas-con-discapacidad"),
+      ack: "Para eso existe el pase de transporte."
+    },
+    "otro_tramite": {
+      nombre: "Portal de Trámites de Vicente López",
+      desc: "No pude identificar el trámite exacto para tu consulta — desde acá podés buscarlo dentro del portal.",
+      url: PORTAL_TRAMITES,
+      ack: "Te dejo el portal general para que busques el trámite exacto."
+    }
+  };
+
+  // Los slugs "familia" (con dos variantes: por el municipio / por cuenta propia) nunca son
+  // trámites directos — se resuelven siempre con una repregunta. El resto de las claves de
+  // TRAMITES son directas por definición, así que se derivan de ahí y no se listan a mano
+  // (evita que un trámite nuevo quede afuera del enum si alguien se olvida de sumarlo acá).
+  const TRAMITE_FAMILIA_VARIANT_SLUGS = [
+    "poda-por-el-municipio", "poda-por-cuenta-propia",
+    "extraccion-de-arboles-por-el-municipio", "extraccion-de-arboles-por-cuenta-propia",
+    "corte-de-raices-por-el-municipio", "corte-de-raices-por-cuenta-propia"
+  ];
+  const TRAMITE_SLUGS_DIRECTOS = Object.keys(TRAMITES).filter(
+    slug => slug !== "otro_tramite" && !TRAMITE_FAMILIA_VARIANT_SLUGS.includes(slug)
+  );
+
+  // Los 3 pares "por cuenta propia" / "por el municipio": nunca se resuelven directo, siempre con repregunta
+  const FAMILIAS = {
+    poda: {
+      pregunta: "¿Lo vas a hacer vos con un podador particular, o pedís que vaya el municipio?",
+      explicacion: "Si lo hacés por tu cuenta necesitás un permiso previo. Si lo hace el municipio, se agenda una visita.",
+      opciones: [
+        { label: "Lo hago yo", slug: "poda-por-cuenta-propia" },
+        { label: "Que vaya el municipio", slug: "poda-por-el-municipio" }
+      ]
+    },
+    extraccion: {
+      pregunta: "¿Lo vas a hacer vos con un arbolista particular, o pedís que vaya el municipio?",
+      explicacion: "Si lo hacés por tu cuenta necesitás un permiso previo. Si lo hace el municipio, se agenda una visita.",
+      opciones: [
+        { label: "Lo hago yo", slug: "extraccion-de-arboles-por-cuenta-propia" },
+        { label: "Que vaya el municipio", slug: "extraccion-de-arboles-por-el-municipio" }
+      ]
+    },
+    corte_raices: {
+      pregunta: "¿Lo vas a hacer vos con un tercero particular, o pedís que vaya el municipio?",
+      explicacion: "Si lo hacés por tu cuenta necesitás un permiso previo. Si lo hace el municipio, se agenda una visita.",
+      opciones: [
+        { label: "Lo hago yo", slug: "corte-de-raices-por-cuenta-propia" },
+        { label: "Que vaya el municipio", slug: "corte-de-raices-por-el-municipio" }
+      ]
+    }
+  };
+
+  const RECLAMO_INFO = {
+    nombre: "Sistema de Reclamos (CityMIS)",
+    desc: "Los reclamos por luminarias, baches, arbolado, ruidos molestos y otros problemas del espacio público se gestionan en un sistema externo, no en el portal de trámites.",
+    url: RECLAMO_URL
+  };
+
+  const CONSULTA_INFO = {
+    nombre: "Sitio oficial de la Municipalidad",
+    desc: "Para consultas institucionales generales, este es el sitio oficial del municipio.",
+    url: CONSULTA_URL
+  };
+
+  // Enum válido para la respuesta del clasificador (IA): directos + familias + otro_tramite + no_aplica
+  const TRAMITE_ID_ENUM = [
+    ...TRAMITE_SLUGS_DIRECTOS,
+    "poda", "extraccion", "corte_raices",
+    "otro_tramite",
+    "no_aplica"
+  ];
+  const TIPOS_VALIDOS = ["tramite", "reclamo", "consulta", "no_resuelto"];
+
+  // ---------- System prompt (clasificación en dos niveles) ----------
+  const SYSTEM_PROMPT = `Sos el clasificador de intención de un orientador virtual para vecinos de Vicente López (Argentina).
+Un vecino escribe en lenguaje cotidiano qué necesita hacer. Clasificás su pedido en dos niveles.
+
+NIVEL 1 — tipo de gestión ("tipo"):
+- "tramite": una gestión administrativa concreta que se resuelve en el Portal de Trámites municipal (tramitesvl.vicentelopez.gov.ar), lanzado en mayo de 2026.
+- "reclamo": reportar un problema del espacio público o de un servicio municipal ya existente (luminaria rota, bache, basura sin recolectar, semáforo roto, pérdida de agua, ruidos molestos, animal suelto en la calle, etc.). Los reclamos NO están en el portal de trámites: viven en un sistema externo llamado CityMIS.
+- "consulta": una pregunta institucional general que no es un trámite puntual ni un reclamo.
+- "no_resuelto": cuando no podés identificar con confianza si es un trámite, un reclamo o una consulta institucional.
+
+NIVEL 2 — si el tipo es "tramite", identificá cuál en "tramite_id". Los valores posibles son:
+- "plantacion-de-arboles": pedir que el municipio plante un árbol
+- "consultas-y-pagos-de-abl": consultar o pagar la tasa ABL
+- "eximicion-del-abl": pedir exención del ABL
+- "plan-de-pago-en-cuotas": regularizar una deuda municipal en cuotas
+- "adhesion-debito-automatico-abl": sumar el ABL a débito automático
+- "habilitacion-comercial-e-industrial": habilitar un comercio o industria nuevo
+- "transferencia-de-habilitacion-comercial": pasar una habilitación existente a otro nombre
+- "baja-total-de-la-habilitacion-comercial-industrial": cerrar/dar de baja una habilitación
+- "carnet-de-manipulacion-de-alimentos": carnet para trabajar con alimentos
+- "certificado-de-uso-conforme-en-zona": certificar que una actividad está permitida en la zona
+- "consulta-de-infracciones-de-transito": consultar multas de tránsito
+- "licencia-de-conducir-particular": sacar o renovar el registro de conducir
+- "consultas-y-pagos-del-impuesto-automotor": consultar o pagar la patente del vehículo
+- "libre-deuda-automotor-motovehiculo": certificado de libre deuda de patentes
+- "regularizacion-de-planos": blanquear una obra sin planos aprobados
+- "copia-de-plano-certificada": pedir copia certificada del plano de una propiedad
+- "permiso-de-obra": autorización para iniciar una obra o ampliación
+- "aviso-de-obra": avisar el inicio de trabajos menores
+- "cambio-de-titularidad-de-un-inmueble": actualizar el titular de una propiedad
+- "inscripcion-de-la-vivienda-como-bien-de-familia": inscribir la vivienda como bien de familia
+- "permiso-de-uso-de-espacio-publico-para-filmaciones-producciones-audiovisuales-y-tomas-fotograficas": filmar, producir o sacar fotos profesionales en la vía pública
+- "defensa-del-consumidor": reclamo formal contra un comercio por una compra o servicio
+- "pase-de-transporte-para-personas-con-discapacidad": pase de transporte por discapacidad
+- "poda": pedido sobre poda de árboles (SIN especificar quién la hace)
+- "extraccion": pedido sobre extracción de árboles (SIN especificar quién la hace)
+- "corte_raices": pedido sobre corte de raíces que levantan la vereda (SIN especificar quién lo hace)
+- "otro_tramite": es claramente un trámite pero no coincide con ninguno de los anteriores
+
+REGLA CRÍTICA sobre "poda", "extraccion" y "corte_raices": cada uno tiene dos variantes según quién ejecuta la tarea, "por el municipio" o "por cuenta propia". NUNCA elijas vos cuál de las dos — el vecino todavía no lo aclaró. Cuando el pedido sea sobre poda, extracción de árboles o corte de raíces, siempre devolvé el valor genérico ("poda", "extraccion" o "corte_raices"), nunca un slug con "-por-el-municipio" o "-por-cuenta-propia": eso lo resuelve la interfaz con una repregunta al vecino.
+
+Si el tipo NO es "tramite", poné "no_aplica" en "tramite_id".
+
+Ejemplos de lenguaje coloquial:
+- "se me está metiendo la raíz en la vereda", "me levanta la vereda" → tipo tramite, tramite_id corte_raices
+- "tengo una rama que molesta" → tipo tramite, tramite_id poda
+- "el árbol está seco, hay que sacarlo" → tipo tramite, tramite_id extraccion
+- "quiero abrir un local" → tipo tramite, tramite_id habilitacion-comercial-e-industrial
+- "vendí el negocio, hay que pasarlo a nombre del nuevo dueño" → tipo tramite, tramite_id transferencia-de-habilitacion-comercial
+- "cuánto debo de ABL" → tipo tramite, tramite_id consultas-y-pagos-de-abl
+- "no puedo pagar todo junto, quiero cuotas" → tipo tramite, tramite_id plan-de-pago-en-cuotas
+- "me llegó una multa de tránsito" → tipo tramite, tramite_id consulta-de-infracciones-de-transito
+- "me estafó un comercio" → tipo tramite, tramite_id defensa-del-consumidor
+- "se rompió una luminaria", "hay un bache", "no pasó el camión de basura" → tipo reclamo, tramite_id no_aplica
+
+Respondé siempre en el formato JSON indicado, con un mensaje breve (máximo 2 oraciones), cálido y en español rioplatense, que reconozca el pedido del vecino en sus propias palabras — sin repetir el nombre administrativo del trámite ni mencionar URLs (eso lo muestra la interfaz aparte).`;
+
+  // ---------- Clasificador local (fallback sin IA) ----------
+  const REGLAS_LOCALES = [
+    // Reclamos → CityMIS
+    { tipo: "reclamo", tramite_id: "no_aplica", kws: ["luminaria", "luz rota", "farol", "poste sin luz", "bache", "pozo en la calle", "calle rota", "basura", "no paso el camion", "no pasó el camión", "monticulo", "montículo", "semaforo roto", "semáforo roto", "perdida de agua", "pérdida de agua", "cano roto", "caño roto", "ruidos molestos", "ruido molesto", "perro suelto", "animal en la calle"] },
+
+    // Arbolado ambiguo → repregunta (familia)
+    { tipo: "tramite", tramite_id: "corte_raices", kws: ["raiz", "raíz", "raices", "raíces", "vereda levantada", "me levanta la vereda", "levanta la vereda"] },
+    { tipo: "tramite", tramite_id: "extraccion", kws: ["sacar el arbol", "sacar el árbol", "cortar el arbol", "cortar el árbol", "arbol seco", "árbol seco", "extraer el arbol", "extraer el árbol", "extraccion de arbol", "extracción de árbol"] },
+    { tipo: "tramite", tramite_id: "poda", kws: ["podar", "poda de", "rama que molesta", "rama molesta", "ramas que molestan", "quiero que poden"] },
+
+    // Arbolado directo
+    { tipo: "tramite", tramite_id: "plantacion-de-arboles", kws: ["quiero plantar", "pedir un arbol", "pedir un árbol", "plantar un arbol", "plantar un árbol"] },
+
+    // Comercio / habilitaciones
+    { tipo: "tramite", tramite_id: "transferencia-de-habilitacion-comercial", kws: ["vender el negocio", "pasar el local a otro", "transferir la habilitacion", "transferir la habilitación", "transferencia de habilitacion"] },
+    { tipo: "tramite", tramite_id: "baja-total-de-la-habilitacion-comercial-industrial", kws: ["cerrar el local", "cerrar mi comercio", "cerrar el negocio", "dar de baja el comercio", "dar de baja la habilitacion"] },
+    { tipo: "tramite", tramite_id: "habilitacion-comercial-e-industrial", kws: ["abrir un local", "abrir un comercio", "abrir mi comercio", "poner un negocio", "habilitar el comercio", "habilitar mi comercio"] },
+    { tipo: "tramite", tramite_id: "carnet-de-manipulacion-de-alimentos", kws: ["trabajar con comida", "manipular alimentos", "carnet de manipulacion", "carnet de manipulación"] },
+    { tipo: "tramite", tramite_id: "certificado-de-uso-conforme-en-zona", kws: ["uso conforme", "certificado de uso conforme"] },
+
+    // Tributario (orden importa: casos específicos antes que el genérico "abl")
+    { tipo: "tramite", tramite_id: "plan-de-pago-en-cuotas", kws: ["no puedo pagar", "quiero cuotas", "plan de pago", "en cuotas"] },
+    { tipo: "tramite", tramite_id: "eximicion-del-abl", kws: ["me sacan del abl", "estoy exento", "eximicion", "eximición", "exencion del abl", "exención del abl"] },
+    { tipo: "tramite", tramite_id: "adhesion-debito-automatico-abl", kws: ["debito automatico", "débito automático"] },
+    { tipo: "tramite", tramite_id: "consultas-y-pagos-de-abl", kws: ["debo el abl", "debo la abl", "pagar el abl", "pagar la abl", "abl"] },
+
+    // Tránsito / vehículos
+    { tipo: "tramite", tramite_id: "consulta-de-infracciones-de-transito", kws: ["multa", "infraccion", "infracción", "me llego una multa", "me llegó una multa"] },
+    { tipo: "tramite", tramite_id: "licencia-de-conducir-particular", kws: ["carnet de conducir", "licencia de conducir", "sacar el registro", "renovar el registro"] },
+    { tipo: "tramite", tramite_id: "libre-deuda-automotor-motovehiculo", kws: ["libre deuda"] },
+    { tipo: "tramite", tramite_id: "consultas-y-pagos-del-impuesto-automotor", kws: ["patente", "impuesto automotor", "debo la patente"] },
+
+    // Obras / inmuebles
+    { tipo: "tramite", tramite_id: "regularizacion-de-planos", kws: ["construi sin permiso", "construí sin permiso", "blanquear la obra", "no tengo planos", "regularizar la obra"] },
+    { tipo: "tramite", tramite_id: "copia-de-plano-certificada", kws: ["papel de la casa", "plano de mi casa", "copia de plano", "plano certificado"] },
+    { tipo: "tramite", tramite_id: "aviso-de-obra", kws: ["aviso de obra"] },
+    { tipo: "tramite", tramite_id: "permiso-de-obra", kws: ["voy a construir", "hacer una obra", "quiero ampliar", "permiso de obra"] },
+    { tipo: "tramite", tramite_id: "cambio-de-titularidad-de-un-inmueble", kws: ["pasar la casa a mi nombre", "herede la casa", "heredé la casa", "cambio de titularidad"] },
+    { tipo: "tramite", tramite_id: "inscripcion-de-la-vivienda-como-bien-de-familia", kws: ["bien de familia"] },
+
+    // Otros
+    { tipo: "tramite", tramite_id: "permiso-de-uso-de-espacio-publico-para-filmaciones-producciones-audiovisuales-y-tomas-fotograficas", kws: ["filmar", "sacar fotos en la plaza", "grabar en la calle", "filmacion", "filmación", "toma fotografica", "toma fotográfica"] },
+    { tipo: "tramite", tramite_id: "defensa-del-consumidor", kws: ["me estafaron", "reclamo a un comercio", "defensa del consumidor"] },
+    { tipo: "tramite", tramite_id: "pase-de-transporte-para-personas-con-discapacidad", kws: ["pase de colectivo", "discapacidad transporte", "pase de transporte"] }
+  ];
+
+  // Palabra límite: para keywords de una sola palabra usa coincidencia de palabra completa
+  // (evita que "abl" matchee "hablar"/"responsable"); las frases de varias palabras son
+  // lo bastante específicas como para seguir usando coincidencia de substring.
+  function tieneKeyword(texto, kw){
+    if(kw.indexOf(" ") === -1){
+      const escapado = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp("(^|[^a-z0-9áéíóúñ])" + escapado + "([^a-z0-9áéíóúñ]|$)");
+      return re.test(texto);
+    }
+    return texto.includes(kw);
+  }
+
+  function clasificarLocal(texto){
+    const t = texto.toLowerCase();
+    for(const r of REGLAS_LOCALES){
+      if(r.kws.some(k => tieneKeyword(t, k))) return { tipo: r.tipo, tramite_id: r.tramite_id };
+    }
+    return { tipo: "no_resuelto", tramite_id: "no_aplica" };
+  }
+
+  function mensajeLocal(tipo, tramiteId){
+    if(tipo === "reclamo") return "Entendido, esto se gestiona como un reclamo al municipio.";
+    if(tipo === "consulta") return "Para esa consulta general te conviene ir directo al sitio oficial del municipio.";
+    if(tipo === "no_resuelto") return "No estoy seguro de identificar el trámite o reclamo exacto para tu consulta.";
+    if(FAMILIAS[tramiteId]) return "Entendido, esto depende de quién hace el trabajo.";
+    const t = TRAMITES[tramiteId];
+    return (t && t.ack) ? t.ack : "Encontré el trámite que corresponde a tu consulta.";
+  }
+
+  // ---------- Estado ----------
+  let apiKey = "";
+  try { apiKey = sessionStorage.getItem("vl_demo_api_key") || ""; } catch(e){}
+
+  const chatEl = document.getElementById("chat");
+  const form = document.getElementById("composer");
+  const input = document.getElementById("input");
+  const sendBtn = document.getElementById("send");
+  const chipsEl = document.getElementById("chips");
+  const modoEl = document.getElementById("modo-indicador");
+  const modoTexto = document.getElementById("modo-texto");
+
+  function actualizarModo(){
+    if(apiKey){
+      modoEl.className = "ia";
+      modoTexto.textContent = "Modo IA activo (API de Claude — Anthropic)";
+    } else {
+      modoEl.className = "local";
+      modoTexto.textContent = "Modo local (sin clave de API configurada)";
+    }
+  }
+  actualizarModo();
+
+  function scrollAbajo(){
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function agregarBurbuja(texto, tipo){
+    const div = document.createElement("div");
+    div.className = "msg " + tipo;
+    div.textContent = texto;
+    chatEl.appendChild(div);
+    scrollAbajo();
+    return div;
+  }
+
+  // Helper compartido por todas las burbujas del bot que llevan HTML interno
+  // (tarjeta de resultado, "no resuelto", repregunta) — evita repetir el mismo
+  // create/append/scroll en cada función.
+  function crearBurbujaBot(html){
+    const div = document.createElement("div");
+    div.className = "msg bot";
+    div.innerHTML = html;
+    chatEl.appendChild(div);
+    scrollAbajo();
+    return div;
+  }
+
+  function cardSistemaHTML(nombre, desc, url, textoBoton){
+    return `
+      <div class="card-sistema">
+        <div class="nombre">${escapeHtml(nombre)}</div>
+        <div class="desc">${escapeHtml(desc)}</div>
+        <a class="boton" href="${url}" target="_blank" rel="noopener">${escapeHtml(textoBoton)}</a>
+      </div>
+    `;
+  }
+
+  function agregarBurbujaConCard(mensaje, nombre, desc, url, textoBoton){
+    crearBurbujaBot(`<div>${escapeHtml(mensaje)}</div>` + cardSistemaHTML(nombre, desc, url, textoBoton));
+  }
+
+  function agregarBurbujaNoResuelto(mensaje){
+    crearBurbujaBot(`
+      <div>${escapeHtml(mensaje)}</div>
+      <div class="card-sistema">
+        <div class="nombre">Canales de atención directa</div>
+        <div class="desc">No pude identificar un trámite o reclamo puntual para tu consulta. Podés escribir directamente a:</div>
+        <ul class="lista-contacto">
+          <li><a href="https://wa.me/5491122873894" target="_blank" rel="noopener">WhatsApp: +54 9 11 2287-3894</a></li>
+          <li>Línea 147</li>
+          <li><a href="mailto:infovecinos@vicentelopez.gov.ar">infovecinos@vicentelopez.gov.ar</a></li>
+        </ul>
+      </div>
+    `);
+  }
+
+  function agregarResultadoTramite(slug){
+    const t = TRAMITES[slug] || TRAMITES["otro_tramite"];
+    crearBurbujaBot(cardSistemaHTML(t.nombre, t.desc, t.url, "Ir al trámite →"));
+  }
+
+  function agregarRepregunta(familiaKey, mensajeAck){
+    const fam = FAMILIAS[familiaKey];
+    const div = crearBurbujaBot(`
+      <div>${escapeHtml(mensajeAck)}</div>
+      <div class="repregunta">
+        <div class="repregunta-texto">${escapeHtml(fam.pregunta)}</div>
+        <div class="repregunta-explicacion">${escapeHtml(fam.explicacion)}</div>
+        <div class="repregunta-botones"></div>
+      </div>
+    `);
+    const botonesEl = div.querySelector(".repregunta-botones");
+    fam.opciones.forEach(op => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "repregunta-btn";
+      btn.textContent = op.label;
+      btn.addEventListener("click", () => {
+        botonesEl.querySelectorAll("button").forEach(b => { b.disabled = true; });
+        btn.classList.add("elegido");
+        agregarResultadoTramite(op.slug);
+      });
+      botonesEl.appendChild(btn);
+    });
+  }
+
+  function mostrarResultado(tipo, tramiteId, mensaje){
+    if(tipo === "tramite"){
+      if(FAMILIAS[tramiteId]){
+        agregarRepregunta(tramiteId, mensaje);
+        return;
+      }
+      const t = TRAMITES[tramiteId] || TRAMITES["otro_tramite"];
+      agregarBurbujaConCard(mensaje, t.nombre, t.desc, t.url, "Ir al trámite →");
+    } else if(tipo === "reclamo"){
+      agregarBurbujaConCard(mensaje, RECLAMO_INFO.nombre, RECLAMO_INFO.desc, RECLAMO_INFO.url, "Ir a CityMIS →");
+    } else if(tipo === "consulta"){
+      agregarBurbujaConCard(mensaje, CONSULTA_INFO.nombre, CONSULTA_INFO.desc, CONSULTA_INFO.url, "Ir al sitio oficial →");
+    } else {
+      agregarBurbujaNoResuelto(mensaje);
+    }
+  }
+
+  function mostrarTyping(){
+    const div = document.createElement("div");
+    div.className = "typing";
+    div.id = "typing-indicator";
+    div.innerHTML = "<span></span><span></span><span></span>";
+    chatEl.appendChild(div);
+    scrollAbajo();
+  }
+  function ocultarTyping(){
+    const el = document.getElementById("typing-indicator");
+    if(el) el.remove();
+  }
+
+  // ---------- Llamada a la API de Claude ----------
+  async function clasificarConIA(texto){
+    const body = {
+      model: "claude-opus-5",
+      max_tokens: 300,
+      thinking: { type: "disabled" },
+      system: SYSTEM_PROMPT,
+      output_config: {
+        format: {
+          type: "json_schema",
+          schema: {
+            type: "object",
+            properties: {
+              tipo: { type: "string", enum: TIPOS_VALIDOS },
+              tramite_id: { type: "string", enum: TRAMITE_ID_ENUM },
+              mensaje: { type: "string" }
+            },
+            required: ["tipo", "tramite_id", "mensaje"],
+            additionalProperties: false
+          }
+        }
+      },
+      messages: [{ role: "user", content: texto }]
+    };
+
+    // Timeout: si la conexión se cuelga (wifi inestable) no queremos que el composer
+    // quede trabado para siempre — a los 20s se aborta y se cae al clasificador local.
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
+    let resp;
+    try{
+      resp = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true"
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    if(!resp.ok){
+      const errText = await resp.text().catch(() => "");
+      throw new Error("API error " + resp.status + ": " + errText.slice(0, 200));
+    }
+
+    const data = await resp.json();
+    const bloqueTexto = (data.content || []).find(b => b.type === "text");
+    if(!bloqueTexto) throw new Error("Respuesta sin bloque de texto");
+    const parsed = JSON.parse(bloqueTexto.text);
+
+    if(typeof parsed.mensaje !== "string" || !parsed.mensaje.trim()){
+      parsed.mensaje = "Encontré una respuesta para tu consulta.";
+    }
+    if(!TIPOS_VALIDOS.includes(parsed.tipo)) parsed.tipo = "no_resuelto";
+    if(parsed.tipo === "tramite"){
+      if(!TRAMITE_ID_ENUM.includes(parsed.tramite_id) || parsed.tramite_id === "no_aplica"){
+        parsed.tramite_id = "otro_tramite";
+      }
+    } else {
+      parsed.tramite_id = "no_aplica";
+    }
+    return parsed;
+  }
+
+  // ---------- Flujo principal ----------
+  async function procesarMensaje(texto){
+    if(sendBtn.disabled) return; // evita solicitudes concurrentes (p.ej. clicks rápidos en los chips)
+    agregarBurbuja(texto, "user");
+    input.value = "";
+    sendBtn.disabled = true;
+    mostrarTyping();
+
+    let tipo, tramiteId, mensaje;
+
+    if(apiKey){
+      try{
+        const resultado = await clasificarConIA(texto);
+        tipo = resultado.tipo;
+        tramiteId = resultado.tramite_id;
+        mensaje = resultado.mensaje;
+      } catch(err){
+        console.error(err);
+        ocultarTyping();
+        agregarBurbuja("No pude conectar con la API de Claude (revisá tu clave o tu conexión). Sigo con el clasificador local mientras tanto:", "system-note");
+        const local = clasificarLocal(texto);
+        tipo = local.tipo;
+        tramiteId = local.tramite_id;
+        mensaje = mensajeLocal(local.tipo, local.tramite_id);
+      }
+    } else {
+      // pequeña espera artificial para que se sienta "conversacional" en el demo
+      await new Promise(r => setTimeout(r, 450));
+      const local = clasificarLocal(texto);
+      tipo = local.tipo;
+      tramiteId = local.tramite_id;
+      mensaje = mensajeLocal(local.tipo, local.tramite_id);
+    }
+
+    ocultarTyping();
+    mostrarResultado(tipo, tramiteId, mensaje);
+    sendBtn.disabled = false;
+    input.focus();
+  }
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    const texto = input.value.trim();
+    if(!texto) return;
+    procesarMensaje(texto);
+  });
+
+  // ---------- Chips de ejemplo ----------
+  const EJEMPLOS = [
+    "Se me está metiendo la raíz en la vereda",
+    "Quiero reclamar por una luminaria rota",
+    "Necesito podar un árbol",
+    "¿Debo la ABL?",
+    "Quiero habilitar mi comercio"
+  ];
+  EJEMPLOS.forEach(ej => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = ej;
+    chip.addEventListener("click", () => procesarMensaje(ej));
+    chipsEl.appendChild(chip);
+  });
+
+  // ---------- Mensaje de bienvenida ----------
+  agregarBurbuja("¡Hola! Contame qué necesitás hacer y te digo a qué sistema municipal de Vicente López tenés que ir.", "bot");
+
+  // ---------- Panel de configuración ----------
+  const overlay = document.getElementById("overlay");
+  const btnSettings = document.getElementById("btnSettings");
+  const btnCerrar = document.getElementById("btnCerrar");
+  const btnGuardar = document.getElementById("btnGuardar");
+  const btnLocal = document.getElementById("btnLocal");
+  const apiKeyInput = document.getElementById("apiKeyInput");
+  const persistKey = document.getElementById("persistKey");
+
+  function abrirPanel(){
+    apiKeyInput.value = apiKey || "";
+    overlay.classList.add("open");
+  }
+  function cerrarPanel(){ overlay.classList.remove("open"); }
+
+  btnSettings.addEventListener("click", abrirPanel);
+  btnCerrar.addEventListener("click", cerrarPanel);
+  overlay.addEventListener("click", (e) => { if(e.target === overlay) cerrarPanel(); });
+
+  btnGuardar.addEventListener("click", () => {
+    const val = apiKeyInput.value.trim();
+    if(!val){
+      // Campo vacío: si había una clave activa, guardar vacío la desactiva (igual que
+      // "Usar solo modo local") en vez de cerrar el panel dejándola activa sin avisar.
+      const habiaClave = !!apiKey;
+      apiKey = "";
+      try { sessionStorage.removeItem("vl_demo_api_key"); } catch(e){}
+      actualizarModo();
+      cerrarPanel();
+      if(habiaClave){
+        agregarBurbuja("Borraste la clave: sigo funcionando con el clasificador local (sin IA).", "system-note");
+      }
+      return;
+    }
+    apiKey = val;
+    if(persistKey.checked){
+      try { sessionStorage.setItem("vl_demo_api_key", apiKey); } catch(e){}
+    }
+    actualizarModo();
+    cerrarPanel();
+    agregarBurbuja("Listo, activé la clasificación con la API de Claude para esta sesión.", "system-note");
+  });
+
+  btnLocal.addEventListener("click", () => {
+    apiKey = "";
+    try { sessionStorage.removeItem("vl_demo_api_key"); } catch(e){}
+    actualizarModo();
+    cerrarPanel();
+    agregarBurbuja("Listo, sigo funcionando con el clasificador local (sin IA).", "system-note");
+  });
+
+})();
+</script>
+
+</body>
+</html>
